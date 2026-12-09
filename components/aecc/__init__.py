@@ -2,7 +2,7 @@ import logging
 
 import esphome.codegen as cg
 from esphome import automation
-from esphome.components import button, number, select, switch, text, uart, web_server_base
+from esphome.components import button, number, ota, select, switch, text, uart, web_server_base
 
 # Aliased: aecc has a sensor/ sub-platform, and importing it rebinds the same name on this
 # package, shadowing the global by the time to_code runs.
@@ -721,7 +721,7 @@ async def _register_entities(parent, config):
 
 async def to_code(config):
     # The bus task keeps running during an update; without this it cannot be told to stop.
-    cg.add_define("USE_OTA_STATE_LISTENER")
+    ota.request_ota_state_listeners()
 
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
