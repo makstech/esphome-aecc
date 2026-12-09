@@ -172,7 +172,7 @@ void Controller::tick(ModbusRtu *inverter, uint16_t soc, bool soc_valid, bool ma
       const int16_t next = this->law_ == ControlLaw::PREDICTIVE
                                ? this->predict_step_(this->last_grid_ - this->pv_rise_(), soc, soc_valid)
                                : this->step_(this->last_grid_, soc, soc_valid);
-      this->command_ = std::min(this->command_, next);
+      this->command_ = this->clamp_(std::min(this->command_, next), soc, soc_valid);
     }
   } else if (fresh) {
     this->anchor_if_lost_();
@@ -197,8 +197,9 @@ void Controller::tick(ModbusRtu *inverter, uint16_t soc, bool soc_valid, bool ma
         next = std::min(next, std::max(law(target), (int16_t) (this->house_floor_ - margin)));
       } else {
         // Export never raises the command: just after a cut the model can still credit the
-        // battery with power it has already shed, and take the export for house draw.
-        next = std::min(next, this->command_);
+        // battery with power it has already shed, and take the export for house draw. The
+        // limits still apply, or a lowered charge cap or ceiling would hold the old command.
+        next = this->clamp_(std::min(next, this->command_), soc, soc_valid);
       }
       this->command_ = next;
     }
